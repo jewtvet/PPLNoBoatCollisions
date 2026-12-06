@@ -1,0 +1,26 @@
+plugins {
+	id 'java'
+	id 'io.papermc.paperweight.userdev' version '2.0.0-beta.24'
+}
+
+version = '0.1.0'
+
+repositories {
+	mavenCentral()
+	maven { url = uri('https://repo.papermc.io/repository/maven-public/') }
+}
+
+dependencies {
+	paperweight.paperDevBundle('26.3.build.273-stable')
+}
+
+java {
+	toolchain.languageVersion = JavaLanguageVersion.of(25)
+}
+
+tasks.named('processResources') {
+	inputs.property('version', project.version)
+	filesMatching('plugin.yml') {
+		expand(version: project.version)
+	}
+}
