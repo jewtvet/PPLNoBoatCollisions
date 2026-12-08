@@ -1,5 +1,7 @@
 package ppl.noboatcollisions;
 
+import co.aikar.commands.PaperCommandManager;
+import lombok.Getter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
@@ -13,8 +15,16 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 public final class PPLNoBoatCollisions extends JavaPlugin implements Listener {
 
+	@Getter
+	private static ZoneSettings zones;
+
 	@Override
 	public void onEnable() {
+		zones = new ZoneSettings(getDataFolder().toPath().resolve("zones.yml"), getLogger());
+		zones.load();
+		PaperCommandManager manager = new PaperCommandManager(this);
+		manager.getCommandCompletions().registerCompletion("zones", _ -> zones.getZones().keySet().stream().sorted().toList());
+		manager.registerCommand(new CommandNoCol());
 		getServer().getPluginManager().registerEvents(this, this);
 	}
 
@@ -23,7 +33,7 @@ public final class PPLNoBoatCollisions extends JavaPlugin implements Listener {
 		if (event.getPlayer() == null || !(event.getEntity() instanceof CraftBoat placed)) return;
 		if (!(placed.getHandle() instanceof Boat original) || !(original.level() instanceof ServerLevel level)) return;
 		BlockPos position = original.blockPosition();
-		if (!between(position.getX(), 0, 2000) || !between(position.getZ(), 0, 2000)) return;
+		if (!zones.isActive(position.getX(), position.getZ())) return;
 		getServer().getScheduler().runTaskLater(this, () -> replaceBoat(original, level), 1L);
 	}
 
@@ -44,9 +54,5 @@ public final class PPLNoBoatCollisions extends JavaPlugin implements Listener {
 
 	private boolean isInWorld(Boat boat, ServerLevel level) {
 		return boat.level() == level && boat.inWorld && boat.valid && boat.isAlive();
-	}
-
-	private static boolean between(int coordinate, int min, int max) {
-		return coordinate >= min && coordinate <= max;
 	}
 }

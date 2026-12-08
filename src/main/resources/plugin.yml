@@ -2,3 +2,7 @@ name: PPLNoBoatCollisions
 version: '${version}'
 main: ppl.noboatcollisions.PPLNoBoatCollisions
 api-version: '26.3'
+
+permissions:
+  nocol.admin:
+    default: op

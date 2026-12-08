@@ -1,5 +1,6 @@
 plugins {
 	id 'java'
+	id 'com.gradleup.shadow' version '9.6.1'
 	id 'io.papermc.paperweight.userdev' version '2.0.0-beta.24'
 }
 
@@ -7,10 +8,17 @@ version = '0.1.0'
 
 repositories {
 	mavenCentral()
+	maven {
+		url = uri('https://repo.aikar.co/content/groups/aikar/')
+		content { includeGroup 'co.aikar' }
+	}
 	maven { url = uri('https://repo.papermc.io/repository/maven-public/') }
 }
 
 dependencies {
+	compileOnly 'org.projectlombok:lombok:1.18.48'
+	annotationProcessor 'org.projectlombok:lombok:1.18.48'
+	implementation 'co.aikar:acf-paper:0.5.1-SNAPSHOT'
 	paperweight.paperDevBundle('26.3.build.273-stable')
 }
 
@@ -23,4 +31,14 @@ tasks.named('processResources') {
 	filesMatching('plugin.yml') {
 		expand(version: project.version)
 	}
+}
+
+tasks.named('jar') {
+	enabled = false
+}
+
+tasks.named('shadowJar') {
+	archiveClassifier = ''
+	relocate 'co.aikar.commands', 'ppl.noboatcollisions.acf'
+	relocate 'co.aikar.locales', 'ppl.noboatcollisions.locales'
 }
