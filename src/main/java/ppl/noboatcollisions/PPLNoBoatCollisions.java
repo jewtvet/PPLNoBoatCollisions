@@ -1,11 +1,15 @@
 package ppl.noboatcollisions;
 
 import co.aikar.commands.PaperCommandManager;
-import lombok.Getter;
-import net.minecraft.core.BlockPos;
+import com.sk89q.worldedit.bukkit.BukkitAdapter;
+import com.sk89q.worldguard.WorldGuard;
+import com.sk89q.worldguard.protection.flags.StateFlag;
+import com.sk89q.worldguard.protection.flags.registry.FlagConflictException;
+import com.sk89q.worldguard.protection.regions.RegionQuery;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.vehicle.boat.Boat;
+import org.bukkit.Location;
 import org.bukkit.craftbukkit.entity.CraftBoat;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -15,25 +19,40 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 public final class PPLNoBoatCollisions extends JavaPlugin implements Listener {
 
-	@Getter
-	private static ZoneSettings zones;
+	private StateFlag boatNoCol;
+	private RegionQuery regionQuery;
 
 	@Override
 	public void onEnable() {
-		zones = new ZoneSettings(getDataFolder().toPath().resolve("zones.yml"), getLogger());
-		zones.load();
-		PaperCommandManager manager = new PaperCommandManager(this);
-		manager.getCommandCompletions().registerCompletion("zones", _ -> zones.getZones().keySet().stream().sorted().toList());
-		manager.registerCommand(new CommandNoCol());
+		if (boatNoCol == null) {
+			getServer().getPluginManager().disablePlugin(this);
+			return;
+		}
+		regionQuery = WorldGuard.getInstance().getPlatform().getRegionContainer().createQuery();
+		new PaperCommandManager(this).registerCommand(new CommandNoCol(this));
 		getServer().getPluginManager().registerEvents(this, this);
+	}
+
+	@Override
+	public void onLoad() {
+		StateFlag flag = new StateFlag("nocolboats", false);
+		try {
+			WorldGuard.getInstance().getFlagRegistry().register(flag);
+			boatNoCol = flag;
+		} catch (FlagConflictException e) {
+			getLogger().severe("WorldGuard flag nocolboats is already registered.");
+		}
+	}
+
+	boolean isNoColActive(Location location) {
+		return regionQuery.testState(BukkitAdapter.adapt(location), null, boatNoCol);
 	}
 
 	@EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
 	public void onBoatPlace(EntityPlaceEvent event) {
 		if (event.getPlayer() == null || !(event.getEntity() instanceof CraftBoat placed)) return;
 		if (!(placed.getHandle() instanceof Boat original) || !(original.level() instanceof ServerLevel level)) return;
-		BlockPos position = original.blockPosition();
-		if (!zones.isActive(position.getX(), position.getZ())) return;
+		if (!isNoColActive(placed.getLocation())) return;
 		getServer().getScheduler().runTaskLater(this, () -> replaceBoat(original, level), 1L);
 	}
 

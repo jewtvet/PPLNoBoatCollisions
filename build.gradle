@@ -4,10 +4,19 @@ plugins {
 	id 'io.papermc.paperweight.userdev' version '2.0.0-beta.24'
 }
 
-version = '0.1.0'
+version = '0.2.0'
 
 repositories {
 	mavenCentral()
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = 'Modrinth'
+				url = uri('https://api.modrinth.com/maven')
+			}
+		}
+		filter { includeGroup 'maven.modrinth' }
+	}
 	maven {
 		url = uri('https://repo.aikar.co/content/groups/aikar/')
 		content { includeGroup 'co.aikar' }
@@ -16,8 +25,8 @@ repositories {
 }
 
 dependencies {
-	compileOnly 'org.projectlombok:lombok:1.18.48'
-	annotationProcessor 'org.projectlombok:lombok:1.18.48'
+	compileOnly 'maven.modrinth:DKY9btbd:dsmlZDF4'
+	compileOnly 'maven.modrinth:1u6JkXh5:YFnqiUlL'
 	implementation 'co.aikar:acf-paper:0.5.1-SNAPSHOT'
 	paperweight.paperDevBundle('26.3.build.273-stable')
 }
